@@ -1,0 +1,1201 @@
+```html
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Salary & Expense Tracker | လစာနှင့် အသုံးစရိတ် မှတ်တမ်း</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans Myanmar & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Noto Sans Myanmar', 'Inter', sans-serif;
+            background-color: #f4f6f5;
+            color: #1e293b;
+        }
+        .card-shadow {
+            box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.03);
+        }
+        /* Hide number input arrows for cleaner inline editing */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+        @media print {
+            body {
+                background-color: #ffffff !important;
+                color: #000000 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-only {
+                display: block !important;
+            }
+            .card-shadow {
+                box-shadow: none !important;
+                border: 1px solid #cbd5e1 !important;
+            }
+            input, select {
+                border: none !important;
+                background: transparent !important;
+                padding: 0 !important;
+                -webkit-appearance: none;
+                appearance: none;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-14">
+
+    <!-- Top Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <!-- Brand -->
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white flex items-center justify-center shadow-md shrink-0">
+                    <i data-lucide="wallet" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold text-slate-800 leading-tight" data-i18n="appTitle">
+                        လစာနှင့် အသုံးစရိတ် မှတ်တမ်း | Salary & Expense Tracker
+                    </h1>
+                    <p class="text-xs text-slate-500" id="headerPeriodSubtitle">
+                        နှစ်ပတ်စာ (Bi-Weekly / 2 Weeks)
+                    </p>
+                </div>
+            </div>
+
+            <!-- Language Toggle -->
+            <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200 self-start md:self-auto">
+                <button onclick="setLang('both')" id="lang-both" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-emerald-700 shadow-sm">
+                    မြန်မာ + EN
+                </button>
+                <button onclick="setLang('my')" id="lang-my" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900">
+                    မြန်မာ
+                </button>
+                <button onclick="setLang('en')" id="lang-en" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900">
+                    English
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Print-Only Report Header -->
+    <div class="hidden print-only max-w-6xl mx-auto px-6 pt-6 pb-4 border-b-2 border-slate-800 mb-6">
+        <div class="flex justify-between items-end">
+            <div>
+                <h1 class="text-2xl font-bold text-slate-900">Salary & Expense Report | လစာနှင့် အသုံးစရိတ် အစီရင်ခံစာ</h1>
+                <p class="text-sm text-slate-600 mt-1 font-semibold" id="printPeriodText"></p>
+            </div>
+            <div class="text-right text-xs text-slate-600 space-y-0.5">
+                <p>Date / ရက်စွဲ: <span id="printDateText" class="font-semibold"></span></p>
+                <p>Currency / ငွေကြေး: <span id="printCurrencyText" class="font-semibold"></span></p>
+            </div>
+        </div>
+    </div>
+
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 pt-5 space-y-5">
+
+        <!-- Period Tabs (Bi-Weekly vs Multi-Month) -->
+        <section class="bg-white p-1.5 rounded-2xl card-shadow border border-slate-200 grid grid-cols-2 gap-1.5 no-print">
+            <button id="tab-biweekly" onclick="switchPeriod('biweekly')"
+                class="py-3 px-4 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 bg-emerald-600 text-white shadow-sm">
+                <i data-lucide="calendar-range" class="w-4 h-4"></i>
+                <span data-i18n="tabBiweekly">နှစ်ပတ်စာ (Bi-Weekly / 2 Weeks)</span>
+            </button>
+            <button id="tab-monthly" onclick="switchPeriod('monthly')"
+                class="py-3 px-4 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100">
+                <i data-lucide="calendar" class="w-4 h-4"></i>
+                <span id="tabMonthlyLabel">လစဉ် (Multi-Month)</span>
+            </button>
+        </section>
+
+        <!-- Top Controls Bar (Date, Currency, Custom Month Duration) -->
+        <section class="bg-white rounded-2xl p-4 sm:p-5 card-shadow border border-slate-200 grid grid-cols-1 md:grid-cols-12 gap-4 items-end no-print">
+            <!-- Date Picker -->
+            <div class="md:col-span-4">
+                <label for="entryDate" class="block text-xs font-semibold text-slate-600 mb-1.5" data-i18n="labelDate">
+                    ရက်စွဲ / Date
+                </label>
+                <input type="date" id="entryDate" onchange="onControlChange()"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-emerald-500 outline-none text-sm font-medium transition">
+            </div>
+
+            <!-- Currency Switcher -->
+            <div class="md:col-span-4">
+                <label class="block text-xs font-semibold text-slate-600 mb-1.5" data-i18n="labelCurrency">
+                    ငွေကြေး / Currency
+                </label>
+                <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
+                    <button id="curr-THB" onclick="setCurrency('THB')"
+                        class="py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-white text-emerald-700 shadow-sm">
+                        THB (฿)
+                    </button>
+                    <button id="curr-MMK" onclick="setCurrency('MMK')"
+                        class="py-2 rounded-lg text-xs sm:text-sm font-bold transition text-slate-600 hover:text-slate-900">
+                        MMK (Ks / ကျပ်)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Custom Month Duration Selector (Visible on Multi-Month tab) -->
+            <div id="monthDurationBox" class="md:col-span-4 hidden">
+                <label class="block text-xs font-semibold text-emerald-800 mb-1.5" data-i18n="labelDuration">
+                    ကာလအပိုင်းအခြား / Duration (Months)
+                </label>
+                <div class="flex gap-2">
+                    <select id="monthDurationSelect" onchange="onDurationSelectChange()"
+                        class="flex-1 px-3 py-2.5 rounded-xl border-2 border-emerald-500 bg-emerald-50/40 focus:bg-white focus:ring-2 focus:ring-emerald-500 outline-none text-sm font-bold text-emerald-900 transition">
+                        <option value="1">1 Month (၁ လ)</option>
+                        <option value="2">2 Months (၂ လ)</option>
+                        <option value="3">3 Months (၃ လ)</option>
+                        <option value="4">4 Months (၄ လ)</option>
+                        <option value="5">5 Months (၅ လ)</option>
+                        <option value="6">6 Months (၆ လ)</option>
+                        <option value="12">12 Months (၁၂ လ)</option>
+                        <option value="custom">Custom (ကိုယ်တိုင်ထည့်ရန်)</option>
+                    </select>
+                    <input type="number" id="customMonthsInput" min="1" max="120" value="1" oninput="onCustomMonthInput()"
+                        placeholder="လ"
+                        class="hidden w-20 px-2.5 py-2.5 rounded-xl border-2 border-emerald-500 bg-white text-center text-sm font-bold text-emerald-900 outline-none">
+                </div>
+            </div>
+
+            <!-- Active Period Badge (Visible on Bi-Weekly tab) -->
+            <div id="biweeklyInfoBox" class="md:col-span-4">
+                <label class="block text-xs font-semibold text-slate-600 mb-1.5" data-i18n="labelActivePeriod">
+                    လက်ရှိကာလ / Active Period
+                </label>
+                <div class="px-3.5 py-2.5 rounded-xl border border-amber-200 bg-amber-50 text-amber-800 text-sm font-bold flex items-center gap-2">
+                    <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+                    <span data-i18n="badgeBiweekly">နှစ်ပတ်စာ (Bi-Weekly / 2 Weeks)</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Summary Dashboard Cards -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <!-- Total Income -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 card-shadow border border-emerald-100">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold text-emerald-800" data-i18n="cardIncome">စုစုပေါင်းဝင်ငွေ / Total Income</span>
+                    <span class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                        <i data-lucide="trending-up" class="w-4 h-4"></i>
+                    </span>
+                </div>
+                <div class="text-lg sm:text-2xl font-bold text-emerald-700 tracking-tight break-all" id="sumIncome">0 ฿</div>
+                <div class="text-[11px] text-emerald-600/80 mt-1" id="incomeItemCount">0 items</div>
+            </div>
+
+            <!-- Total Expenses -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 card-shadow border border-rose-100">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold text-rose-700" data-i18n="cardExpenses">အသုံးစရိတ် / Total Expenses</span>
+                    <span class="w-8 h-8 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                        <i data-lucide="trending-down" class="w-4 h-4"></i>
+                    </span>
+                </div>
+                <div class="text-lg sm:text-2xl font-bold text-rose-600 tracking-tight break-all" id="sumExpenses">0 ฿</div>
+                <div class="text-[11px] text-rose-500/90 mt-1" id="pctExpenses">0%</div>
+            </div>
+
+            <!-- Total Savings -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 card-shadow border border-teal-100">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold text-teal-700" data-i18n="cardSavings">စုငွေ / Total Savings</span>
+                    <span class="w-8 h-8 rounded-lg bg-teal-100 text-teal-600 flex items-center justify-center shrink-0">
+                        <i data-lucide="piggy-bank" class="w-4 h-4"></i>
+                    </span>
+                </div>
+                <div class="text-lg sm:text-2xl font-bold text-teal-700 tracking-tight break-all" id="sumSavings">0 ฿</div>
+                <div class="text-[11px] text-teal-600/90 mt-1" id="pctSavings">0%</div>
+            </div>
+
+            <!-- Remaining Balance (Auto-deducted) -->
+            <div id="balanceCard" class="bg-emerald-50/70 rounded-2xl p-4 sm:p-5 card-shadow border-2 border-emerald-500 transition-colors">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold text-emerald-800" id="balanceLabel" data-i18n="cardRemaining">လက်ကျန်ငွေ / Remaining</span>
+                    <span class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0" id="balanceIconBg">
+                        <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                    </span>
+                </div>
+                <div class="text-lg sm:text-2xl font-bold tracking-tight text-emerald-700 break-all" id="sumBalance">0 ฿</div>
+                <div class="text-[11px] mt-1 font-medium text-emerald-700" id="balanceNote">0%</div>
+            </div>
+        </section>
+
+        <!-- Visual Breakdown Bar -->
+        <section class="bg-white rounded-2xl p-4 sm:p-5 card-shadow border border-slate-200">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                    <i data-lucide="pie-chart" class="w-4 h-4 text-emerald-600"></i>
+                    <span data-i18n="visualTitle">ခွဲဝေသုံးစွဲမှု အချိုးအစား / Visual Breakdown</span>
+                    <span id="breakdownPeriodBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200"></span>
+                </h2>
+                <div class="flex flex-wrap items-center gap-3 text-xs font-medium">
+                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> <span data-i18n="legendExp">အသုံးစရိတ် / Expenses</span></span>
+                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-teal-600"></span> <span data-i18n="legendSav">စုငွေ / Savings</span></span>
+                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span> <span data-i18n="legendRem">လက်ကျန် / Remaining</span></span>
+                </div>
+            </div>
+            <div class="w-full h-5 rounded-full bg-slate-100 overflow-hidden flex border border-slate-200">
+                <div id="barExpenses" class="bg-rose-500 h-full transition-all duration-300" style="width: 0%"></div>
+                <div id="barSavings" class="bg-teal-600 h-full transition-all duration-300" style="width: 0%"></div>
+                <div id="barRemaining" class="bg-emerald-400 h-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <p id="overspendWarning" class="hidden text-xs font-semibold text-rose-600 mt-2 flex items-center gap-1.5">
+                <i data-lucide="alert-circle" class="w-4 h-4"></i>
+                <span data-i18n="overspendMsg">သတိပြုရန်: အသုံးစရိတ်နှင့် စုငွေ စုစုပေါင်းက စုစုပေါင်းဝင်ငွေထက် ကျော်လွန်နေပါသည်။ / Warning: Total expenses + savings exceed total income.</span>
+            </p>
+        </section>
+
+        <!-- NEW: Itemized / Split Total Income Section -->
+        <section class="bg-white rounded-2xl card-shadow border border-emerald-200/80 overflow-hidden">
+            <div class="p-4 sm:p-5 bg-emerald-50/50 border-b border-emerald-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base sm:text-lg font-bold text-emerald-900 flex items-center gap-2">
+                        <i data-lucide="plus-circle" class="w-5 h-5 text-emerald-600"></i>
+                        <span data-i18n="incomeTableTitle">ဝင်ငွေ ခွဲထည့်ရန် / Itemized Income</span>
+                    </h2>
+                    <p class="text-xs text-emerald-700/80 mt-0.5 no-print" data-i18n="incomeTableHint">
+                        လစာ၊ အချိန်ပို (OT)၊ ဆုကြေး စသည်တို့ကို ခွဲထည့်နိုင်ပြီး စုစုပေါင်းဝင်ငွေကို အလိုအလျောက် ပေါင်းပေးပါမည်
+                    </p>
+                </div>
+                <button onclick="openAddModal('income')"
+                    class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 shadow-sm transition self-start sm:self-auto no-print">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span data-i18n="btnAddIncome">+ ဝင်ငွေထပ်ထည့်ရန် / Add Income</span>
+                </button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 text-slate-600 text-xs border-b border-slate-200">
+                            <th class="py-2.5 px-4 font-semibold" data-i18n="colIncomeItem">ဝင်ငွေအမျိုးအစား / Income Source</th>
+                            <th class="py-2.5 px-3 font-semibold text-right w-40 whitespace-nowrap" data-i18n="colAmount">ငွေပမာဏ / Amount</th>
+                            <th class="py-2.5 px-3 font-semibold w-52" data-i18n="colNote">မှတ်ချက် / Note</th>
+                            <th class="py-2.5 px-3 font-semibold text-center w-14 no-print" data-i18n="colDel">ဖျက်</th>
+                        </tr>
+                    </thead>
+                    <tbody id="incomeRows" class="divide-y divide-slate-100 text-sm">
+                        <!-- Dynamic income rows -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Editable Expenses & Savings Categories Table -->
+        <section class="bg-white rounded-2xl card-shadow border border-slate-200 overflow-hidden">
+            <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
+                        <i data-lucide="list-checks" class="w-5 h-5 text-rose-500"></i>
+                        <span data-i18n="tableTitle">အသုံးစရိတ်နှင့် စုငွေ အမျိုးအစားများ / Expenses & Savings</span>
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-0.5 no-print" data-i18n="tableHint">
+                        ငွေပမာဏ ရိုက်ထည့်လိုက်သည်နှင့် စုစုပေါင်းဝင်ငွေထဲမှ အလိုအလျောက် နုတ်ပေးသွားပါမည်
+                    </p>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex flex-wrap items-center gap-2 no-print">
+                    <button onclick="openAddModal('expense')"
+                        class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 shadow-sm transition">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span data-i18n="btnAddCat">+ အမျိုးအစားအသစ်ထည့်ရန် / Add Category</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Responsive Rows -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 text-slate-600 text-xs border-b border-slate-200">
+                            <th class="py-3 px-4 font-semibold" data-i18n="colCat">အမျိုးအစား / Category</th>
+                            <th class="py-3 px-3 font-semibold whitespace-nowrap" data-i18n="colType">အုပ်စု / Type</th>
+                            <th class="py-3 px-3 font-semibold text-right w-40 whitespace-nowrap" data-i18n="colAmount">ငွေပမာဏ / Amount</th>
+                            <th class="py-3 px-3 font-semibold w-52" data-i18n="colNote">မှတ်ချက် / Note</th>
+                            <th class="py-3 px-3 font-semibold text-center w-14 no-print" data-i18n="colDel">ဖျက်</th>
+                        </tr>
+                    </thead>
+                    <tbody id="categoryRows" class="divide-y divide-slate-100 text-sm">
+                        <!-- Dynamic rows -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Bottom Actions Bar (Save, Export, Print) -->
+            <div class="p-4 sm:p-5 bg-slate-50/80 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 no-print">
+                <button onclick="saveCurrentRecord()"
+                    class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-bold flex items-center gap-2 shadow-sm transition">
+                    <i data-lucide="save" class="w-4 h-4"></i>
+                    <span data-i18n="btnSaveRecord">မှတ်တမ်းသိမ်းမည် / Save Record</span>
+                </button>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="exportCSV()"
+                        class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
+                        <i data-lucide="download" class="w-4 h-4 text-emerald-600"></i>
+                        <span data-i18n="btnExportCSV">CSV ထုတ်ရန် / Export CSV</span>
+                    </button>
+                    <button onclick="printReport()"
+                        class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
+                        <i data-lucide="printer" class="w-4 h-4 text-slate-600"></i>
+                        <span data-i18n="btnPrint">Print ထုတ်ရန် / Print</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Saved History Section -->
+        <section class="bg-white rounded-2xl card-shadow border border-slate-200 overflow-hidden no-print">
+            <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <h2 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
+                    <i data-lucide="history" class="w-5 h-5 text-teal-600"></i>
+                    <span data-i18n="historyTitle">သိမ်းဆည်းထားသော မှတ်တမ်းများ / Saved History</span>
+                </h2>
+                <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200 self-start sm:self-auto">
+                    <button onclick="setHistoryFilter('all')" id="hf-all" class="px-3 py-1 rounded-lg text-xs font-semibold bg-white text-emerald-700 shadow-sm">
+                        အားလုံး / All
+                    </button>
+                    <button onclick="setHistoryFilter('biweekly')" id="hf-biweekly" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900">
+                        နှစ်ပတ်စာ
+                    </button>
+                    <button onclick="setHistoryFilter('monthly')" id="hf-monthly" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900">
+                        လစဉ်
+                    </button>
+                </div>
+            </div>
+
+            <div id="historyList" class="divide-y divide-slate-100">
+                <!-- Populated by JS -->
+            </div>
+            <div id="historyEmpty" class="hidden py-10 px-4 text-center text-slate-500 text-sm">
+                <i data-lucide="folder-open" class="w-8 h-8 mx-auto text-slate-300 mb-2"></i>
+                <p data-i18n="historyEmpty">သိမ်းဆည်းထားသော မှတ်တမ်း မရှိသေးပါ။ / No saved records yet.</p>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Add Custom Income / Expense / Savings Modal -->
+    <div id="addCatModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="text-base font-bold text-slate-800" id="modalAddTitle">အမျိုးအစားအသစ် ထည့်ရန် / Add New Item</h3>
+                <button onclick="closeAddModal()" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="addCatForm" class="space-y-3.5">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">မြန်မာအမည် / Burmese Name</label>
+                    <input type="text" id="newCatMy" required placeholder="ဥပမာ - အခန်းလခ / အပိုဝင်ငွေ"
+                        class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">အင်္ဂလိပ်အမည် / English Name (optional)</label>
+                    <input type="text" id="newCatEn" placeholder="e.g. Room Rent / Side Income"
+                        class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">အုပ်စု / Type</label>
+                    <select id="newCatType" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
+                        <option value="income">ဝင်ငွေ / Income</option>
+                        <option value="expense">အသုံးစရိတ် / Expense</option>
+                        <option value="savings">စုငွေ / Savings</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">ငွေပမာဏ / Amount</label>
+                        <input type="number" id="newCatAmount" min="0" step="any" placeholder="0"
+                            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">မှတ်ချက် / Note</label>
+                        <input type="text" id="newCatNote" placeholder="Optional"
+                            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5 pt-2">
+                    <button type="button" onclick="closeAddModal()" class="py-2.5 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50">
+                        Cancel / မလုပ်တော့ပါ
+                    </button>
+                    <button type="submit" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">
+                        ထည့်မည် / Add
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-5 py-3 rounded-xl shadow-xl flex items-center gap-2.5 text-sm font-medium no-print">
+        <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+        <span id="toastText"></span>
+    </div>
+
+    <script>
+        // ---------- Constants & Default Categories ----------
+        const STORAGE_DRAFT_PREFIX = 'salary_tracker_draft_v3_';
+        const STORAGE_HISTORY_KEY = 'salary_tracker_history_v3';
+        const STORAGE_LANG_KEY = 'salary_tracker_lang_v3';
+
+        const DEFAULT_INCOMES = [
+            { id: 'i-base', nameMy: 'လစာ', nameEn: 'Base Salary', amount: 0, note: '' },
+            { id: 'i-ot', nameMy: 'အချိန်ပို (OT)', nameEn: 'Overtime', amount: 0, note: '' },
+            { id: 'i-bonus', nameMy: 'ဆုကြေး / ဘောနပ်စ်', nameEn: 'Bonus', amount: 0, note: '' },
+            { id: 'i-side', nameMy: 'အပိုဝင်ငွေ', nameEn: 'Side Income', amount: 0, note: '' }
+        ];
+
+        const DEFAULT_CATEGORIES = [
+            { id: 'c-food', nameMy: 'စားစရိတ်', nameEn: 'Food', type: 'expense', amount: 0, note: '' },
+            { id: 'c-living', nameMy: 'အသုံးစရိတ်', nameEn: 'Living / General Expenses', type: 'expense', amount: 0, note: '' },
+            { id: 'c-health', nameMy: 'ကျန်းမာရေး', nameEn: 'Health', type: 'expense', amount: 0, note: '' },
+            { id: 'c-family', nameMy: 'အိမ်ထောက်ပံ့ငွေ', nameEn: 'Family Support', type: 'expense', amount: 0, note: '' },
+            { id: 'c-extra', nameMy: 'အပိုအသုံးစရိတ်', nameEn: 'Extra / Leisure', type: 'expense', amount: 0, note: '' },
+            { id: 'c-passport', nameMy: 'ပတ်စပို့စာအုပ်ဖိုးစုငွေ', nameEn: 'Passport Renewal Savings', type: 'savings', amount: 0, note: '' },
+            { id: 'c-goal', nameMy: 'ရေရှည်စုဆောင်းငွေ (ရွှေ / အိမ်ဝယ်ဖို့)', nameEn: 'Long-term Savings - Gold / Home', type: 'savings', amount: 0, note: '' }
+        ];
+
+        const I18N = {
+            appTitle: { both: 'လစာနှင့် အသုံးစရိတ် မှတ်တမ်း | Salary & Expense Tracker', my: 'လစာနှင့် အသုံးစရိတ် မှတ်တမ်း', en: 'Salary & Expense Tracker' },
+            tabBiweekly: { both: 'နှစ်ပတ်စာ (Bi-Weekly / 2 Weeks)', my: 'နှစ်ပတ်စာ (၂ ပတ်)', en: 'Bi-Weekly (2 Weeks)' },
+            labelDate: { both: 'ရက်စွဲ / Date', my: 'ရက်စွဲ', en: 'Date' },
+            labelCurrency: { both: 'ငွေကြေး / Currency', my: 'ငွေကြေး', en: 'Currency' },
+            labelDuration: { both: 'ကာလအပိုင်းအခြား / Duration (Months)', my: 'ကာလအပိုင်းအခြား (လ)', en: 'Duration (Months)' },
+            labelActivePeriod: { both: 'လက်ရှိကာလ / Active Period', my: 'လက်ရှိကာလ', en: 'Active Period' },
+            badgeBiweekly: { both: 'နှစ်ပတ်စာ (Bi-Weekly / 2 Weeks)', my: 'နှစ်ပတ်စာ (၂ ပတ်)', en: 'Bi-Weekly (2 Weeks)' },
+            cardIncome: { both: 'စုစုပေါင်းဝင်ငွေ / Total Income', my: 'စုစုပေါင်းဝင်ငွေ', en: 'Total Income' },
+            cardExpenses: { both: 'အသုံးစရိတ် / Total Expenses', my: 'စုစုပေါင်းအသုံးစရိတ်', en: 'Total Expenses' },
+            cardSavings: { both: 'စုငွေ / Total Savings', my: 'စုစုပေါင်းစုငွေ', en: 'Total Savings' },
+            cardRemaining: { both: 'လက်ကျန်ငွေ / Remaining', my: 'လက်ကျန်ငွေ', en: 'Remaining Balance' },
+            visualTitle: { both: 'ခွဲဝေသုံးစွဲမှု အချိုးအစား / Visual Breakdown', my: 'ခွဲဝေသုံးစွဲမှု အချိုးအစား', en: 'Visual Breakdown' },
+            legendExp: { both: 'အသုံးစရိတ် / Expenses', my: 'အသုံးစရိတ်', en: 'Expenses' },
+            legendSav: { both: 'စုငွေ / Savings', my: 'စုငွေ', en: 'Savings' },
+            legendRem: { both: 'လက်ကျန် / Remaining', my: 'လက်ကျန်', en: 'Remaining' },
+            overspendMsg: { both: 'သတိပြုရန်: အသုံးစရိတ်နှင့် စုငွေ စုစုပေါင်းက စုစုပေါင်းဝင်ငွေထက် ကျော်လွန်နေပါသည်။ / Warning: Total expenses + savings exceed total income.', my: 'သတိပြုရန်: အသုံးစရိတ်နှင့် စုငွေ စုစုပေါင်းက စုစုပေါင်းဝင်ငွေထက် ကျော်လွန်နေပါသည်။', en: 'Warning: Total expenses + savings exceed total income.' },
+            incomeTableTitle: { both: 'ဝင်ငွေ ခွဲထည့်ရန် / Itemized Income', my: 'ဝင်ငွေ ခွဲထည့်ရန်', en: 'Itemized Income' },
+            incomeTableHint: { both: 'လစာ၊ အချိန်ပို (OT)၊ ဆုကြေး စသည်တို့ကို ခွဲထည့်နိုင်ပြီး စုစုပေါင်းဝင်ငွေကို အလိုအလျောက် ပေါင်းပေးပါမည်', my: 'လစာ၊ အချိန်ပို (OT)၊ ဆုကြေး စသည်တို့ကို ခွဲထည့်နိုင်ပြီး စုစုပေါင်းဝင်ငွေကို အလိုအလျောက် ပေါင်းပေးပါမည်', en: 'Split your salary, OT, bonus, and side income — automatically summed.' },
+            btnAddIncome: { both: '+ ဝင်ငွေထပ်ထည့်ရန် / Add Income', my: '+ ဝင်ငွေထပ်ထည့်ရန်', en: '+ Add Income' },
+            colIncomeItem: { both: 'ဝင်ငွေအမျိုးအစား / Income Source', my: 'ဝင်ငွေအမျိုးအစား', en: 'Income Source' },
+            tableTitle: { both: 'အသုံးစရိတ်နှင့် စုငွေ အမျိုးအစားများ / Expenses & Savings', my: 'အသုံးစရိတ်နှင့် စုငွေ အမျိုးအစားများ', en: 'Expenses & Savings' },
+            tableHint: { both: 'ငွေပမာဏ ရိုက်ထည့်လိုက်သည်နှင့် စုစုပေါင်းဝင်ငွေထဲမှ အလိုအလျောက် နုတ်ပေးသွားပါမည်', my: 'ငွေပမာဏ ရိုက်ထည့်လိုက်သည်နှင့် စုစုပေါင်းဝင်ငွေထဲမှ အလိုအလျောက် နုတ်ပေးသွားပါမည်', en: 'Automatically deducts from Total Income as you type.' },
+            btnAddCat: { both: '+ အမျိုးအစားအသစ်ထည့်ရန် / Add Category', my: '+ အမျိုးအစားအသစ်ထည့်ရန်', en: '+ Add Category' },
+            colCat: { both: 'အမျိုးအစား / Category', my: 'အမျိုးအစား', en: 'Category' },
+            colType: { both: 'အုပ်စု / Type', my: 'အုပ်စု', en: 'Type' },
+            colAmount: { both: 'ငွေပမာဏ / Amount', my: 'ငွေပမာဏ', en: 'Amount' },
+            colNote: { both: 'မှတ်ချက် / Note', my: 'မှတ်ချက်', en: 'Note' },
+            colDel: { both: 'ဖျက်', my: 'ဖျက်', en: 'Del' },
+            btnSaveRecord: { both: 'မှတ်တမ်းသိမ်းမည် / Save Record', my: 'မှတ်တမ်းသိမ်းမည်', en: 'Save Record' },
+            btnExportCSV: { both: 'CSV ထုတ်ရန် / Export CSV', my: 'CSV ထုတ်ရန်', en: 'Export CSV' },
+            btnPrint: { both: 'Print ထုတ်ရန် / Print', my: 'Print ထုတ်ရန်', en: 'Print' },
+            historyTitle: { both: 'သိမ်းဆည်းထားသော မှတ်တမ်းများ / Saved History', my: 'သိမ်းဆည်းထားသော မှတ်တမ်းများ', en: 'Saved History' },
+            historyEmpty: { both: 'သိမ်းဆည်းထားသော မှတ်တမ်း မရှိသေးပါ။ / No saved records yet.', my: 'သိမ်းဆည်းထားသော မှတ်တမ်း မရှိသေးပါ။', en: 'No saved records yet.' }
+        };
+
+        // ---------- State ----------
+        let currentLang = 'both';
+        let currentPeriod = 'biweekly'; // 'biweekly' or 'monthly'
+        let historyFilter = 'all';
+        let state = {
+            date: new Date().toISOString().split('T')[0],
+            currency: 'THB',
+            durationMonths: 1,
+            incomes: [],
+            categories: []
+        };
+        let historyRecords = [];
+
+        // ---------- Init ----------
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+
+            const savedLang = localStorage.getItem(STORAGE_LANG_KEY);
+            if (savedLang) currentLang = savedLang;
+
+            loadHistory();
+            loadDraft('biweekly');
+            applyLanguage();
+            syncControlsUI();
+            renderIncomes();
+            renderCategories();
+            calculateAndUpdateSummary();
+            renderHistory();
+
+            document.getElementById('addCatForm').addEventListener('submit', handleAddItem);
+        });
+
+        // ---------- Language ----------
+        function setLang(lang) {
+            currentLang = lang;
+            localStorage.setItem(STORAGE_LANG_KEY, lang);
+            applyLanguage();
+            updatePeriodLabels();
+            renderIncomes();
+            renderCategories();
+            renderHistory();
+        }
+
+        function applyLanguage() {
+            ['both', 'my', 'en'].forEach(l => {
+                const btn = document.getElementById(`lang-${l}`);
+                if (l === currentLang) {
+                    btn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-emerald-700 shadow-sm';
+                } else {
+                    btn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900';
+                }
+            });
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (I18N[key] && I18N[key][currentLang]) {
+                    el.textContent = I18N[key][currentLang];
+                }
+            });
+        }
+
+        function formatItemName(item) {
+            if (currentLang === 'my') return escapeHtml(item.nameMy || item.nameEn);
+            if (currentLang === 'en') return escapeHtml(item.nameEn || item.nameMy);
+            if (item.nameMy && item.nameEn && item.nameMy !== item.nameEn) {
+                return `${escapeHtml(item.nameMy)} <span class="block text-xs font-normal text-slate-500">${escapeHtml(item.nameEn)}</span>`;
+            }
+            return escapeHtml(item.nameMy || item.nameEn);
+        }
+
+        function getDurationLabel(period, months) {
+            if (period === 'biweekly') {
+                return currentLang === 'my' ? 'နှစ်ပတ်စာ (၂ ပတ်)'
+                    : currentLang === 'en' ? 'Bi-Weekly (2 Weeks)'
+                    : 'နှစ်ပတ်စာ (Bi-Weekly / 2 Weeks)';
+            }
+            const m = Math.max(1, parseInt(months, 10) || 1);
+            const unitEn = m === 1 ? 'Month' : 'Months';
+            return currentLang === 'my' ? `${m} လစာ`
+                : currentLang === 'en' ? `${m} ${unitEn}`
+                : `${m} ${unitEn} (${m} လစာ)`;
+        }
+
+        // ---------- Period Switching & Draft Storage ----------
+        function switchPeriod(period) {
+            if (period === currentPeriod) return;
+            saveDraft();
+            currentPeriod = period;
+            loadDraft(period);
+            switchPeriodUIOnly(period);
+            syncControlsUI();
+            renderIncomes();
+            renderCategories();
+            calculateAndUpdateSummary();
+            lucide.createIcons();
+        }
+
+        function switchPeriodUIOnly(period) {
+            const biBtn = document.getElementById('tab-biweekly');
+            const moBtn = document.getElementById('tab-monthly');
+            const durBox = document.getElementById('monthDurationBox');
+            const biInfo = document.getElementById('biweeklyInfoBox');
+
+            if (period === 'biweekly') {
+                biBtn.className = 'py-3 px-4 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 bg-emerald-600 text-white shadow-sm';
+                moBtn.className = 'py-3 px-4 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100';
+                durBox.classList.add('hidden');
+                biInfo.classList.remove('hidden');
+            } else {
+                moBtn.className = 'py-3 px-4 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 bg-emerald-600 text-white shadow-sm';
+                biBtn.className = 'py-3 px-4 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100';
+                durBox.classList.remove('hidden');
+                biInfo.classList.add('hidden');
+            }
+            updatePeriodLabels();
+        }
+
+        function updatePeriodLabels() {
+            const label = getDurationLabel(currentPeriod, state.durationMonths);
+            document.getElementById('headerPeriodSubtitle').textContent = label;
+            document.getElementById('breakdownPeriodBadge').textContent = label;
+            const tabMo = document.getElementById('tabMonthlyLabel');
+            if (currentPeriod === 'monthly') {
+                tabMo.textContent = getDurationLabel('monthly', state.durationMonths);
+            } else {
+                tabMo.textContent = currentLang === 'my' ? 'လစဉ် (လရွေးရန်)' : currentLang === 'en' ? 'Multi-Month' : 'လစဉ် (Multi-Month)';
+            }
+        }
+
+        function getDraftKey(period) {
+            return STORAGE_DRAFT_PREFIX + period;
+        }
+
+        function saveDraft() {
+            try {
+                localStorage.setItem(getDraftKey(currentPeriod), JSON.stringify(state));
+            } catch (e) {
+                console.error('Failed to save draft', e);
+            }
+        }
+
+        function loadDraft(period) {
+            const raw = localStorage.getItem(getDraftKey(period));
+            if (raw) {
+                try {
+                    const parsed = JSON.parse(raw);
+                    state = {
+                        date: parsed.date || new Date().toISOString().split('T')[0],
+                        currency: parsed.currency || 'THB',
+                        durationMonths: Math.max(1, parseInt(parsed.durationMonths, 10) || 1),
+                        incomes: Array.isArray(parsed.incomes) && parsed.incomes.length > 0
+                            ? parsed.incomes
+                            : JSON.parse(JSON.stringify(DEFAULT_INCOMES)),
+                        categories: Array.isArray(parsed.categories) && parsed.categories.length > 0
+                            ? parsed.categories
+                            : JSON.parse(JSON.stringify(DEFAULT_CATEGORIES))
+                    };
+                    return;
+                } catch (e) {
+                    console.error('Failed to parse draft', e);
+                }
+            }
+            state = {
+                date: new Date().toISOString().split('T')[0],
+                currency: 'THB',
+                durationMonths: 1,
+                incomes: JSON.parse(JSON.stringify(DEFAULT_INCOMES)),
+                categories: JSON.parse(JSON.stringify(DEFAULT_CATEGORIES))
+            };
+        }
+
+        // ---------- Controls ----------
+        function syncControlsUI() {
+            document.getElementById('entryDate').value = state.date;
+            updateCurrencyUI();
+
+            const presetValues = ['1', '2', '3', '4', '5', '6', '12'];
+            const sel = document.getElementById('monthDurationSelect');
+            const customInput = document.getElementById('customMonthsInput');
+            const mStr = String(state.durationMonths || 1);
+
+            if (presetValues.includes(mStr)) {
+                sel.value = mStr;
+                customInput.classList.add('hidden');
+            } else {
+                sel.value = 'custom';
+                customInput.value = mStr;
+                customInput.classList.remove('hidden');
+            }
+            updatePeriodLabels();
+        }
+
+        function onControlChange() {
+            state.date = document.getElementById('entryDate').value;
+            saveDraft();
+        }
+
+        function onDurationSelectChange() {
+            const sel = document.getElementById('monthDurationSelect');
+            const customInput = document.getElementById('customMonthsInput');
+            if (sel.value === 'custom') {
+                customInput.classList.remove('hidden');
+                customInput.value = state.durationMonths || 1;
+                customInput.focus();
+            } else {
+                customInput.classList.add('hidden');
+                state.durationMonths = parseInt(sel.value, 10) || 1;
+                saveDraft();
+                updatePeriodLabels();
+            }
+        }
+
+        function onCustomMonthInput() {
+            const val = parseInt(document.getElementById('customMonthsInput').value, 10);
+            state.durationMonths = Math.max(1, val || 1);
+            saveDraft();
+            updatePeriodLabels();
+        }
+
+        function setCurrency(curr) {
+            state.currency = curr;
+            updateCurrencyUI();
+            saveDraft();
+            calculateAndUpdateSummary();
+        }
+
+        function updateCurrencyUI() {
+            const thbBtn = document.getElementById('curr-THB');
+            const mmkBtn = document.getElementById('curr-MMK');
+
+            if (state.currency === 'THB') {
+                thbBtn.className = 'py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-white text-emerald-700 shadow-sm';
+                mmkBtn.className = 'py-2 rounded-lg text-xs sm:text-sm font-bold transition text-slate-600 hover:text-slate-900';
+            } else {
+                mmkBtn.className = 'py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-white text-emerald-700 shadow-sm';
+                thbBtn.className = 'py-2 rounded-lg text-xs sm:text-sm font-bold transition text-slate-600 hover:text-slate-900';
+            }
+        }
+
+        function fmtMoney(val, curr = state.currency) {
+            const num = Number(val) || 0;
+            const formatted = num.toLocaleString('en-US', { maximumFractionDigits: 2 });
+            return curr === 'THB' ? `${formatted} ฿` : `${formatted} Ks`;
+        }
+
+        // ---------- Itemized Income Table ----------
+        function renderIncomes() {
+            const tbody = document.getElementById('incomeRows');
+            tbody.innerHTML = state.incomes.map((inc, idx) => `
+                <tr class="hover:bg-emerald-50/30 transition">
+                    <td class="py-2.5 px-4 font-medium text-slate-800">
+                        ${formatItemName(inc)}
+                    </td>
+                    <td class="py-2 px-3 text-right">
+                        <input type="number" min="0" step="any"
+                            value="${inc.amount ? inc.amount : ''}"
+                            placeholder="0"
+                            oninput="updateIncomeField(${idx}, 'amount', this.value)"
+                            class="w-full text-right px-3 py-2 rounded-lg border border-emerald-200 bg-emerald-50/30 focus:bg-white focus:ring-2 focus:ring-emerald-500 outline-none font-bold text-emerald-800 text-sm transition">
+                    </td>
+                    <td class="py-2 px-3">
+                        <input type="text"
+                            value="${escapeAttr(inc.note || '')}"
+                            placeholder="မှတ်ချက် / Note"
+                            oninput="updateIncomeField(${idx}, 'note', this.value)"
+                            class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50/70 focus:bg-white focus:ring-2 focus:ring-emerald-500 outline-none text-xs text-slate-700 transition">
+                    </td>
+                    <td class="py-2 px-3 text-center no-print">
+                        <button onclick="deleteIncome(${idx})" title="ဖျက်ရန် / Delete"
+                            class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function updateIncomeField(index, field, value) {
+            if (!state.incomes[index]) return;
+            if (field === 'amount') {
+                state.incomes[index].amount = parseFloat(value) || 0;
+                calculateAndUpdateSummary();
+            } else {
+                state.incomes[index][field] = value;
+            }
+            saveDraft();
+        }
+
+        function deleteIncome(index) {
+            state.incomes.splice(index, 1);
+            saveDraft();
+            renderIncomes();
+            calculateAndUpdateSummary();
+            showToast('ဝင်ငွေအမျိုးအစား ဖျက်ပြီးပါပြီ / Income item deleted');
+        }
+
+        // ---------- Expenses & Savings Table ----------
+        function renderCategories() {
+            const tbody = document.getElementById('categoryRows');
+            tbody.innerHTML = state.categories.map((cat, idx) => {
+                const isSav = cat.type === 'savings';
+                const badgeClass = isSav
+                    ? 'bg-teal-50 text-teal-700 border-teal-200'
+                    : 'bg-rose-50 text-rose-700 border-rose-200';
+                const badgeText = isSav
+                    ? (currentLang === 'my' ? 'စုငွေ' : currentLang === 'en' ? 'Savings' : 'စုငွေ / Savings')
+                    : (currentLang === 'my' ? 'အသုံးစရိတ်' : currentLang === 'en' ? 'Expense' : 'အသုံးစရိတ် / Expense');
+
+                return `
+                    <tr class="hover:bg-slate-50/80 transition">
+                        <td class="py-3 px-4 font-medium text-slate-800">
+                            ${formatItemName(cat)}
+                        </td>
+                        <td class="py-3 px-3 whitespace-nowrap">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${badgeClass}">
+                                ${badgeText}
+                            </span>
+                        </td>
+                        <td class="py-2.5 px-3 text-right">
+                            <input type="number" min="0" step="any"
+                                value="${cat.amount ? cat.amount : ''}"
+                                placeholder="0"
+                                oninput="updateCatField(${idx}, 'amount', this.value)"
+                                class="w-full text-right px-3 py-2 rounded-lg border border-slate-200 bg-slate-50/70 focus:bg-white focus:ring-2 focus:ring-emerald-500 outline-none font-semibold text-slate-800 text-sm transition">
+                        </td>
+                        <td class="py-2.5 px-3">
+                            <input type="text"
+                                value="${escapeAttr(cat.note || '')}"
+                                placeholder="မှတ်ချက် / Note"
+                                oninput="updateCatField(${idx}, 'note', this.value)"
+                                class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50/70 focus:bg-white focus:ring-2 focus:ring-emerald-500 outline-none text-xs text-slate-700 transition">
+                        </td>
+                        <td class="py-2.5 px-3 text-center no-print">
+                            <button onclick="deleteCategory(${idx})" title="ဖျက်ရန် / Delete"
+                                class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function updateCatField(index, field, value) {
+            if (!state.categories[index]) return;
+            if (field === 'amount') {
+                state.categories[index].amount = parseFloat(value) || 0;
+                calculateAndUpdateSummary();
+            } else {
+                state.categories[index][field] = value;
+            }
+            saveDraft();
+        }
+
+        function deleteCategory(index) {
+            state.categories.splice(index, 1);
+            saveDraft();
+            renderCategories();
+            calculateAndUpdateSummary();
+            showToast('အမျိုးအစားကို ဖျက်ပြီးပါပြီ / Category deleted');
+        }
+
+        // ---------- Add Modal (Income / Expense / Savings) ----------
+        function openAddModal(defaultType = 'expense') {
+            document.getElementById('newCatType').value = defaultType;
+            document.getElementById('addCatModal').classList.remove('hidden');
+            document.getElementById('newCatMy').focus();
+        }
+
+        function closeAddModal() {
+            document.getElementById('addCatModal').classList.add('hidden');
+            document.getElementById('addCatForm').reset();
+        }
+
+        function handleAddItem(e) {
+            e.preventDefault();
+            const nameMy = document.getElementById('newCatMy').value.trim();
+            const nameEn = document.getElementById('newCatEn').value.trim();
+            const type = document.getElementById('newCatType').value;
+            const amount = parseFloat(document.getElementById('newCatAmount').value) || 0;
+            const note = document.getElementById('newCatNote').value.trim();
+
+            if (!nameMy) return;
+
+            if (type === 'income') {
+                state.incomes.push({
+                    id: 'i-' + Date.now(),
+                    nameMy,
+                    nameEn: nameEn || nameMy,
+                    amount,
+                    note
+                });
+                renderIncomes();
+                showToast('ဝင်ငွေအသစ် ထည့်ပြီးပါပြီ / Income added');
+            } else {
+                state.categories.push({
+                    id: 'c-' + Date.now(),
+                    nameMy,
+                    nameEn: nameEn || nameMy,
+                    type,
+                    amount,
+                    note
+                });
+                renderCategories();
+                showToast('အမျိုးအစားအသစ် ထည့်ပြီးပါပြီ / Category added');
+            }
+
+            saveDraft();
+            calculateAndUpdateSummary();
+            closeAddModal();
+        }
+
+        // ---------- Real-Time Auto-Deduction & Summary ----------
+        function calculateAndUpdateSummary() {
+            const totalIncome = state.incomes.reduce((sum, i) => sum + (Number(i.amount) || 0), 0);
+            let totalExpenses = 0;
+            let totalSavings = 0;
+
+            state.categories.forEach(c => {
+                const amt = Number(c.amount) || 0;
+                if (c.type === 'savings') totalSavings += amt;
+                else totalExpenses += amt;
+            });
+
+            const balance = totalIncome - (totalExpenses + totalSavings);
+
+            document.getElementById('sumIncome').textContent = fmtMoney(totalIncome);
+            document.getElementById('incomeItemCount').textContent = `${state.incomes.length} ${currentLang === 'my' ? 'ခု' : 'items'}`;
+            document.getElementById('sumExpenses').textContent = fmtMoney(totalExpenses);
+            document.getElementById('sumSavings').textContent = fmtMoney(totalSavings);
+            document.getElementById('sumBalance').textContent = fmtMoney(balance);
+
+            const expPct = totalIncome > 0 ? Math.round((totalExpenses / totalIncome) * 100) : 0;
+            const savPct = totalIncome > 0 ? Math.round((totalSavings / totalIncome) * 100) : 0;
+            const remPct = totalIncome > 0 ? Math.round((balance / totalIncome) * 100) : 0;
+
+            document.getElementById('pctExpenses').textContent = `${expPct}%`;
+            document.getElementById('pctSavings').textContent = `${savPct}%`;
+
+            // Remaining Balance card color coding (Green >= 0, Red < 0)
+            const card = document.getElementById('balanceCard');
+            const label = document.getElementById('balanceLabel');
+            const iconBg = document.getElementById('balanceIconBg');
+            const note = document.getElementById('balanceNote');
+            const sumBal = document.getElementById('sumBalance');
+
+            if (balance >= 0) {
+                card.className = 'bg-emerald-50/70 rounded-2xl p-4 sm:p-5 card-shadow border-2 border-emerald-500 transition-colors';
+                label.className = 'text-xs font-semibold text-emerald-800';
+                iconBg.className = 'w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0';
+                sumBal.className = 'text-lg sm:text-2xl font-bold tracking-tight text-emerald-700 break-all';
+                note.className = 'text-[11px] mt-1 font-medium text-emerald-700';
+                note.textContent = `${remPct}% (${currentLang === 'en' ? 'Remaining' : 'အဆင်ပြေ'})`;
+            } else {
+                card.className = 'bg-rose-50/80 rounded-2xl p-4 sm:p-5 card-shadow border-2 border-rose-500 transition-colors';
+                label.className = 'text-xs font-semibold text-rose-800';
+                iconBg.className = 'w-8 h-8 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center shrink-0';
+                sumBal.className = 'text-lg sm:text-2xl font-bold tracking-tight text-rose-600 break-all';
+                note.className = 'text-[11px] mt-1 font-medium text-rose-600';
+                note.textContent = `${remPct}% (${currentLang === 'en' ? 'Over budget' : 'ကျော်လွန်နေပါသည်'})`;
+            }
+
+            // Visual Progress Bar
+            const totalBase = Math.max(totalIncome, totalExpenses + totalSavings, 1);
+            const barExpW = Math.min(100, (totalExpenses / totalBase) * 100);
+            const barSavW = Math.min(100 - barExpW, (totalSavings / totalBase) * 100);
+            const barRemW = balance > 0 ? Math.max(0, 100 - barExpW - barSavW) : 0;
+
+            document.getElementById('barExpenses').style.width = `${barExpW}%`;
+            document.getElementById('barSavings').style.width = `${barSavW}%`;
+            document.getElementById('barRemaining').style.width = `${barRemW}%`;
+
+            const warn = document.getElementById('overspendWarning');
+            if (balance < 0 && (totalExpenses + totalSavings) > 0) {
+                warn.classList.remove('hidden');
+            } else {
+                warn.classList.add('hidden');
+            }
+        }
+
+        // ---------- History ----------
+        function loadHistory() {
+            const raw = localStorage.getItem(STORAGE_HISTORY_KEY);
+            if (raw) {
+                try { historyRecords = JSON.parse(raw); } catch (e) { historyRecords = []; }
+            }
+        }
+
+        function saveHistoryToStorage() {
+            try { localStorage.setItem(STORAGE_HISTORY_KEY, JSON.stringify(historyRecords)); } catch (e) {}
+        }
+
+        function saveCurrentRecord() {
+            const totalIncome = state.incomes.reduce((s, i) => s + (Number(i.amount) || 0), 0);
+            const totalExpenses = state.categories.filter(c => c.type !== 'savings').reduce((s, c) => s + (Number(c.amount) || 0), 0);
+            const totalSavings = state.categories.filter(c => c.type === 'savings').reduce((s, c) => s + (Number(c.amount) || 0), 0);
+            const balance = totalIncome - (totalExpenses + totalSavings);
+
+            const record = {
+                id: 'hist-' + Date.now(),
+                savedAt: new Date().toISOString(),
+                period: currentPeriod,
+                durationMonths: currentPeriod === 'monthly' ? state.durationMonths : null,
+                date: state.date,
+                currency: state.currency,
+                totalIncome,
+                totalExpenses,
+                totalSavings,
+                balance,
+                incomes: JSON.parse(JSON.stringify(state.incomes)),
+                categories: JSON.parse(JSON.stringify(state.categories))
+            };
+
+            historyRecords.unshift(record);
+            saveHistoryToStorage();
+            renderHistory();
+            showToast('မှတ်တမ်း သိမ်းဆည်းပြီးပါပြီ / Record saved to history');
+        }
+
+        function setHistoryFilter(filter) {
+            historyFilter = filter;
+            ['all', 'biweekly', 'monthly'].forEach(f => {
+                const btn = document.getElementById(`hf-${f}`);
+                if (f === filter) {
+                    btn.className = 'px-3 py-1 rounded-lg text-xs font-semibold bg-white text-emerald-700 shadow-sm';
+                } else {
+                    btn.className = 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900';
+                }
+            });
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const list = document.getElementById('historyList');
+            const empty = document.getElementById('historyEmpty');
+            const filtered = historyRecords.filter(r => historyFilter === 'all' || r.period === historyFilter);
+
+            if (filtered.length === 0) {
+                list.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+
+            empty.classList.add('hidden');
+            list.innerHTML = filtered.map(r => {
+                const label = getDurationLabel(r.period, r.durationMonths || 1);
+                const pBadge = r.period === 'biweekly'
+                    ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">${escapeHtml(label)}</span>`
+                    : `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">${escapeHtml(label)}</span>`;
+                const balColor = r.balance >= 0 ? 'text-emerald-700' : 'text-rose-600';
+
+                return `
+                    <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/70 transition">
+                        <div class="space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="font-bold text-slate-800 text-sm">${escapeHtml(r.date)}</span>
+                                ${pBadge}
+                                <span class="text-xs font-semibold text-slate-500">(${r.currency})</span>
+                            </div>
+                            <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
+                                <span>ဝင်ငွေ/Inc: <strong class="text-emerald-700">${fmtMoney(r.totalIncome, r.currency)}</strong></span>
+                                <span>သုံးငွေ/Exp: <strong class="text-rose-600">${fmtMoney(r.totalExpenses, r.currency)}</strong></span>
+                                <span>စုငွေ/Sav: <strong class="text-teal-700">${fmtMoney(r.totalSavings, r.currency)}</strong></span>
+                                <span>လက်ကျန်/Bal: <strong class="${balColor}">${fmtMoney(r.balance, r.currency)}</strong></span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 self-end sm:self-center">
+                            <button onclick="loadHistoryRecord('${r.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold flex items-center gap-1 transition">
+                                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> ပြန်ဖွင့် / Load
+                            </button>
+                            <button onclick="deleteHistoryRecord('${r.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="ဖျက်ရန်">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function loadHistoryRecord(id) {
+            const rec = historyRecords.find(r => r.id === id);
+            if (!rec) return;
+            currentPeriod = rec.period;
+            state = {
+                date: rec.date,
+                currency: rec.currency,
+                durationMonths: rec.durationMonths || 1,
+                incomes: Array.isArray(rec.incomes) ? JSON.parse(JSON.stringify(rec.incomes)) : JSON.parse(JSON.stringify(DEFAULT_INCOMES)),
+                categories: Array.isArray(rec.categories) ? JSON.parse(JSON.stringify(rec.categories)) : JSON.parse(JSON.stringify(DEFAULT_CATEGORIES))
+            };
+            saveDraft();
+            switchPeriodUIOnly(currentPeriod);
+            syncControlsUI();
+            renderIncomes();
+            renderCategories();
+            calculateAndUpdateSummary();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            showToast('မှတ်တမ်းကို ပြန်ဖွင့်ပြီးပါပြီ / Record loaded');
+        }
+
+        function deleteHistoryRecord(id) {
+            historyRecords = historyRecords.filter(r => r.id !== id);
+            saveHistoryToStorage();
+            renderHistory();
+            showToast('မှတ်တမ်းကို ဖျက်ပြီးပါပြီ / Deleted');
+        }
+
+        // ---------- Export CSV & Print ----------
+        function exportCSV() {
+            const periodLabel = getDurationLabel(currentPeriod, state.durationMonths);
+            const totalIncome = state.incomes.reduce((s, i) => s + (Number(i.amount) || 0), 0);
+            const totalExpenses = state.categories.filter(c => c.type !== 'savings').reduce((s, c) => s + (Number(c.amount) || 0), 0);
+            const totalSavings = state.categories.filter(c => c.type === 'savings').reduce((s, c) => s + (Number(c.amount) || 0), 0);
+            const balance = totalIncome - (totalExpenses + totalSavings);
+
+            const headers = ['Date (ရက်စွဲ)', 'Period (ကာလ)', 'Currency (ငွေကြေး)', 'Group (အုပ်စု)', 'Item (အမျိုးအစား)', 'Amount (ငွေပမာဏ)', 'Note (မှတ်ချက်)'];
+            const rows = [];
+
+            state.incomes.forEach(i => {
+                rows.push([
+                    state.date,
+                    `"${periodLabel.replace(/"/g, '""')}"`,
+                    state.currency,
+                    'Income (ဝင်ငွေ)',
+                    `"${(i.nameMy + ' / ' + i.nameEn).replace(/"/g, '""')}"`,
+                    i.amount || 0,
+                    `"${(i.note || '').replace(/"/g, '""')}"`
+                ]);
+            });
+
+            state.categories.forEach(c => {
+                rows.push([
+                    state.date,
+                    `"${periodLabel.replace(/"/g, '""')}"`,
+                    state.currency,
+                    c.type === 'savings' ? 'Savings (စုငွေ)' : 'Expense (အသုံးစရိတ်)',
+                    `"${(c.nameMy + ' / ' + c.nameEn).replace(/"/g, '""')}"`,
+                    c.amount || 0,
+                    `"${(c.note || '').replace(/"/g, '""')}"`
+                ]);
+            });
+
+            rows.push([]);
+            rows.push(['SUMMARY (အကျဉ်းချုပ်)', `"${periodLabel.replace(/"/g, '""')}"`, state.currency, 'Total Income', 'စုစုပေါင်းဝင်ငွေ', totalIncome, '']);
+            rows.push(['SUMMARY (အကျဉ်းချုပ်)', `"${periodLabel.replace(/"/g, '""')}"`, state.currency, 'Total Expenses', 'စုစုပေါင်းအသုံးစရိတ်', totalExpenses, '']);
+            rows.push(['SUMMARY (အကျဉ်းချုပ်)', `"${periodLabel.replace(/"/g, '""')}"`, state.currency, 'Total Savings', 'စုစုပေါင်းစုငွေ', totalSavings, '']);
+            rows.push(['SUMMARY (အကျဉ်းချုပ်)', `"${periodLabel.replace(/"/g, '""')}"`, state.currency, 'Remaining Balance', 'လက်ကျန်ငွေ', balance, '']);
+
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            const durSlug = currentPeriod === 'biweekly' ? 'biweekly' : `${state.durationMonths}months`;
+            a.download = `salary_${durSlug}_${state.date}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('CSV ဖိုင် ဒေါင်းလုဒ်ဆွဲပြီးပါပြီ / CSV Exported');
+        }
+
+        function printReport() {
+            document.getElementById('printPeriodText').textContent = getDurationLabel(currentPeriod, state.durationMonths);
+            document.getElementById('printDateText').textContent = state.date;
+            document.getElementById('printCurrencyText').textContent = state.currency === 'THB' ? 'THB (฿)' : 'MMK (Ks / ကျပ်)';
+            window.print();
+        }
+
+        // ---------- Helpers ----------
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+        function escapeAttr(str) {
+            return String(str).replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+        let toastTimer;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastText').textContent = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
+        }
+    </script>
+</body>
+</html>
+```
