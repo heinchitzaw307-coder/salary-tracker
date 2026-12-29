@@ -1,6 +1,7 @@
 {
   "name": "Salary & Expense Tracker",
   "short_name": "Salary Tracker",
+  "description": "Salary and expense tracker",
   "start_url": "/salary-tracker/",
   "scope": "/salary-tracker/",
   "display": "standalone",
